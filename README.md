@@ -39,6 +39,7 @@ can be set from the environment. The ones that matter here:
 | `SELKIES_ENABLE_HTTPS` | `true` | `false` behind a proxy that terminates TLS. |
 | `SELKIES_FILE_DIALOGS` | `true` | PrusaSlicer's open and save dialogs open the browser's file pickers. |
 | `SELKIES_FILE_TRANSFERS` | `upload,download` | The side menu's file manager, on `~/Desktop`. |
+| `SELKIES_UI_LAYOUT` | `wish,default,edge` | The dashboard's layouts, the first one shown until a browser picks another: the toolbar, then the sidebar (whose handle covers PrusaSlicer's left toolbar) and the edge button. |
 
 The session is PrusaSlicer alone: its main window fills the browser tab without
 a frame, and closing it starts it again. PrusaSlicer lays itself out for the

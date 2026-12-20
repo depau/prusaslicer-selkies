@@ -128,6 +128,9 @@ LABEL org.opencontainers.image.title="prusaslicer-selkies" \
 ENV PATH="/opt/prusaslicer/bin:${PATH}" \
     # The session is PrusaSlicer alone (rootfs/etc/xdg/openbox/autostart).
     SELKIES_WM="true" \
+    # The toolbar first: the sidebar's handle sits over PrusaSlicer's left
+    # toolbar. Each browser can still switch and keeps its pick.
+    SELKIES_UI_LAYOUT="wish,default,edge" \
     # Open and save dialogs answered by the browser, through the portal.
     SELKIES_FILE_DIALOGS="true" \
     GTK_USE_PORTAL="1" \
