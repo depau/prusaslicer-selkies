@@ -56,6 +56,10 @@ else
     sed -i "s|^\( *\)\\\${_wx_patch}\$|\1PATCH_COMMAND $p|" "$f"
 fi
 grep -q 'gtk-native-file-chooser.patch' "$f"
+# gmplib.org times out for GitHub's runners; the GNU mirrors carry the same
+# archive, which the bundle's checksum still verifies.
+sed -i 's|https://gmplib.org/download/gmp/|https://ftpmirror.gnu.org/gmp/|' '/src/deps/+GMP/GMP.cmake'
+grep -q 'ftpmirror.gnu.org' '/src/deps/+GMP/GMP.cmake'
 EOF
 # Make, not Ninja: the bundle's sub-builds share make's job server, where
 # Ninja would run every one of them at full parallelism at once. OpenSSL is
