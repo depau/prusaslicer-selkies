@@ -1,0 +1,94 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Weekly, for the Selkies base's own updates (Debian security fixes).
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  # One job per PrusaSlicer release and architecture, each on a native runner.
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        prusaslicer:
+          # renovate: datasource=github-releases depName=prusa3d/PrusaSlicer extractVersion=^version_(?<version>.+)$
+          - "2.9.8"
+          # The newest release the RatOS G-code postprocessor accepts
+          # (Rat-OS/RatOS-configurator, src/server/gcode-processor/Actions.ts).
+          - "2.9.4"
+        platform:
+          - { arch: amd64, runner: ubuntu-26.04 }
+          - { arch: arm64, runner: ubuntu-26.04-arm }
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 300
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/${{ matrix.platform.arch }}
+          build-args: PRUSASLICER_VERSION=${{ matrix.prusaslicer }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=${{ github.event_name != 'pull_request' }}
+          cache-from: type=registry,ref=${{ env.IMAGE }}:cache-${{ matrix.prusaslicer }}-${{ matrix.platform.arch }}
+          cache-to: ${{ github.event_name != 'pull_request' && format('type=registry,ref={0}:cache-{1}-{2},mode=max', env.IMAGE, matrix.prusaslicer, matrix.platform.arch) || '' }}
+      - if: github.event_name != 'pull_request'
+        run: |
+          mkdir -p digests
+          echo "${{ steps.build.outputs.digest }}" > "digests/${{ matrix.prusaslicer }}_${{ matrix.platform.arch }}"
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: digest-${{ matrix.prusaslicer }}-${{ matrix.platform.arch }}
+          path: digests/*
+          retention-days: 1
+
+  # Joins each release's per-architecture images into one tag: the PrusaSlicer
+  # version, and latest for the newest release.
+  merge:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-26.04
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: digest-*
+          merge-multiple: true
+          path: digests
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          set -eu
+          versions=$(ls digests | cut -d_ -f1 | sort -uV)
+          newest=$(printf '%s\n' $versions | tail -n1)
+          for v in $versions; do
+            tags="-t $IMAGE:$v"
+            [ "$v" = "$newest" ] && tags="$tags -t $IMAGE:latest"
+            sources=$(for f in digests/"${v}"_*; do printf '%s@%s ' "$IMAGE" "$(cat "$f")"; done)
+            docker buildx imagetools create $tags $sources
+            docker buildx imagetools inspect "$IMAGE:$v"
+          done

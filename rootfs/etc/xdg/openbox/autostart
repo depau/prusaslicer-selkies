@@ -1,0 +1,6 @@
+#!/bin/sh
+# The session's application: the Selkies window manager runs this file and,
+# with SELKIES_APP_RESTART, runs it again once PrusaSlicer has exited.
+# The preload makes portal dialogs work with GTK 3 (shim/portal-response.c).
+export LD_PRELOAD="/opt/prusaslicer/lib/portal-response.so${LD_PRELOAD:+:${LD_PRELOAD}}"
+exec prusa-slicer

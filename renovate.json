@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "docker:pinDigests"],
+  "customManagers": [
+    {
+      "description": "Versions marked with a '# renovate:' comment: the Selkies release in the Dockerfile, the PrusaSlicer release in the build matrix",
+      "customType": "regex",
+      "managerFilePatterns": ["/^Dockerfile$/", "/^\\.github/workflows/build\\.yml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\s+(?:ARG \\w+=|- )\"?(?<currentValue>[^\"\\s]+)\"?"
+      ]
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "PrusaSlicer 3 builds upstream wxWidgets 3.3, which needs neither the patch in patches/wxwidgets nor its injection in the Dockerfile; lift this once the build handles it",
+      "matchDepNames": ["prusa3d/PrusaSlicer"],
+      "allowedVersions": "<3.0.0"
+    }
+  ]
+}
