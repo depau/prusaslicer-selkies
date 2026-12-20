@@ -76,7 +76,9 @@ RUN --mount=type=cache,target=/downloads \
 
 FROM deps AS prusaslicer
 COPY --from=source /src /src
-RUN cmake -S /src -B /build -G Ninja \
+COPY patches/prusaslicer/ /patches/prusaslicer/
+RUN cd /src && git apply /patches/prusaslicer/*.patch \
+    && cmake -S /src -B /build -G Ninja \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_PREFIX_PATH=/deps/usr/local \
         -DCMAKE_INSTALL_PREFIX=/opt/prusaslicer \

@@ -1,0 +1,86 @@
+diff --git a/src/slic3r/GUI/MainFrame.cpp b/src/slic3r/GUI/MainFrame.cpp
+index faa9db8..2393545 100644
+--- a/src/slic3r/GUI/MainFrame.cpp
++++ b/src/slic3r/GUI/MainFrame.cpp
+@@ -52,6 +52,8 @@
+ #include "format.hpp"
+ #include "slic3r/GUI/InstanceCheck.hpp" // IWYU pragma: keep
+ 
++#include <cstdlib>
++#include <cstring>
+ #include <fstream>
+ #include <string_view>
+ 
+@@ -75,6 +77,19 @@
+ namespace Slic3r {
+ namespace GUI {
+ 
++// Whether the environment variable `name` is set to anything but empty or "0".
++static bool env_flag(const char* name)
++{
++    const char* value = ::getenv(name);
++    return value != nullptr && *value != '\0' && std::strcmp(value, "0") != 0;
++}
++
++// With these set, the Physical Printer and Printables tabs open their page in
++// the system browser instead of an embedded one (useful when PrusaSlicer is
++// streamed to a browser that can show the page itself).
++static bool printer_tab_in_browser() { return env_flag("PRUSASLICER_PRINTER_TAB_IN_BROWSER"); }
++static bool printables_tab_in_browser() { return env_flag("PRUSASLICER_PRINTABLES_TAB_IN_BROWSER"); }
++
+ enum class ERescaleTarget
+ {
+     Mainframe,
+@@ -683,6 +698,21 @@ void MainFrame::init_tabpanel()
+     m_tabpanel->Hide();
+     m_settings_dialog.set_tabpanel(m_tabpanel);
+ 
++    m_tabpanel->Bind(wxEVT_BOOKCTRL_PAGE_CHANGING, [this](wxBookCtrlEvent& e) {
++        const int n = e.GetSelection();
++        wxWindow* page = n != wxNOT_FOUND && n < static_cast<int>(m_tabpanel->GetPageCount()) ? m_tabpanel->GetPage(n) : nullptr;
++        if ((page != nullptr && page == m_printer_webview && printer_tab_in_browser()) ||
++            (page != nullptr && page == m_printables_webview && printables_tab_in_browser())) {
++            e.Veto();
++            wxLaunchDefaultBrowser(static_cast<WebViewPanel*>(page)->get_default_url());
++            // TopBar shows the clicked page and button even when vetoed: put back the current one.
++            if (const int current = e.GetOldSelection(); current != wxNOT_FOUND)
++                CallAfter([this, current]() { m_tabpanel->SetSelection(current); });
++            return;
++        }
++        e.Skip();
++    });
++
+     m_tabpanel->Bind(wxEVT_BOOKCTRL_PAGE_CHANGED, [this](wxBookCtrlEvent& e) {
+         if (int old_selection = e.GetOldSelection();
+             old_selection != wxNOT_FOUND && old_selection < static_cast<int>(m_tabpanel->GetPageCount())) {
+@@ -889,6 +919,10 @@ void MainFrame::show_printables_tab(const std::string& url)
+     // we have to set next url first, than show the tab
+     // printables_tab has to reload on show everytime
+     // so it is not possible load_url right after show
++    if (printables_tab_in_browser()) {
++        wxLaunchDefaultBrowser(from_u8(url));
++        return;
++    }
+     m_printables_webview->set_load_default_url_on_next_error(true);
+     m_printables_webview->set_next_show_url(url);
+     m_tabpanel->SetSelection(m_tabpanel->FindPage(m_printables_webview));
+@@ -912,7 +946,8 @@ void MainFrame::add_printables_webview_tab()
+     const wxString text(L"Printables");
+     const std::string bmp_name = "";
+     m_tabpanel->InsertNewPage(n, page, text, bmp_name, false);
+-    m_printables_webview->set_create_browser();
++    if (!printables_tab_in_browser())
++        m_printables_webview->set_create_browser();
+     m_printables_webview_added = true;
+ }
+ 
+@@ -961,7 +996,8 @@ void MainFrame::add_printer_webview_tab(const wxString& url)
+     // add as the last (rightmost) panel
+     m_tabpanel->AddNewPage(m_printer_webview, _L("Physical Printer"), "");
+     m_printer_webview->set_default_url(url);
+-    m_printer_webview->set_create_browser();
++    if (!printer_tab_in_browser())
++        m_printer_webview->set_create_browser();
+ }
+ void MainFrame::remove_printer_webview_tab()
+ {
