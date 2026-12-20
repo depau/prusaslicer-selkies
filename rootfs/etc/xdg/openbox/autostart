@@ -1,6 +1,29 @@
 #!/bin/sh
-# The session's application: the Selkies window manager runs this file and,
-# with SELKIES_APP_RESTART, runs it again once PrusaSlicer has exited.
+# The session's application, which the Selkies window manager runs.
+#
+# PrusaSlicer sizes its layout once, at the DPI it starts with, while Selkies
+# sets the DPI the browser asks for when a page connects, after PrusaSlicer has
+# started. So it is started again at the new DPI, unless it holds unsaved
+# changes (its title starts with "*"), and again whenever it exits.
+
 # The preload makes portal dialogs work with GTK 3 (shim/portal-response.c).
 export LD_PRELOAD="/opt/prusaslicer/lib/portal-response.so${LD_PRELOAD:+:${LD_PRELOAD}}"
-exec prusa-slicer
+
+dpi() { xrdb -query 2>/dev/null | sed -n 's/^Xft\.dpi:[[:space:]]*//p'; }
+unsaved() { wmctrl -lp 2>/dev/null | awk -v pid="$1" '$3 == pid && $5 ~ /^\*/ { u = 1 } END { exit !u }'; }
+
+while :; do
+    prusa-slicer &
+    app=$!
+    (
+        started=$(dpi)
+        while sleep 2; do
+            now=$(dpi)
+            [ "$now" = "$started" ] && continue
+            if unsaved "$app"; then started=$now; else kill "$app"; exit; fi
+        done
+    ) &
+    watcher=$!
+    wait "$app"
+    kill "$watcher" 2>/dev/null
+done

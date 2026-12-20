@@ -40,6 +40,11 @@ can be set from the environment. The ones that matter here:
 | `SELKIES_FILE_DIALOGS` | `true` | PrusaSlicer's open and save dialogs open the browser's file pickers. |
 | `SELKIES_FILE_TRANSFERS` | `upload,download` | The side menu's file manager, on `~/Desktop`. |
 
+The session is PrusaSlicer alone: its main window fills the browser tab without
+a frame, and closing it starts it again. PrusaSlicer lays itself out for the
+DPI it starts with, so when a browser connects with another one (a HiDPI
+screen), it is restarted at the new DPI, unless it holds unsaved changes.
+
 PrusaSlicer's configuration lives in `/home/ubuntu/.config/PrusaSlicer`; keep
 `/home/ubuntu` on a volume. For hardware OpenGL, pass the GPU's render node
 (`--device /dev/dri`); without one, Mesa renders in software.

@@ -110,6 +110,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libgtk-3-0t64 \
         libhidapi-hidraw0 \
         libwebkit2gtk-4.1-0 \
+        wmctrl \
+        x11-xserver-utils \
     && rm -rf /var/lib/apt/lists/*
 USER 0
 SHELL ["/bin/sh", "-c"]
@@ -124,9 +126,8 @@ LABEL org.opencontainers.image.title="prusaslicer-selkies" \
       org.opencontainers.image.description="PrusaSlicer in the browser, on Selkies" \
       org.opencontainers.image.version="${PRUSASLICER_VERSION}"
 ENV PATH="/opt/prusaslicer/bin:${PATH}" \
-    # The session is PrusaSlicer alone, started again when it is closed.
+    # The session is PrusaSlicer alone (rootfs/etc/xdg/openbox/autostart).
     SELKIES_WM="true" \
-    SELKIES_APP_RESTART="true" \
     # Open and save dialogs answered by the browser, through the portal.
     SELKIES_FILE_DIALOGS="true" \
     GTK_USE_PORTAL="1" \

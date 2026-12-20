@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Read by the Selkies window manager over its defaults: PrusaSlicer's main
+     window fills the session without a frame, so it cannot be minimized out of
+     reach. Dialogs keep theirs. -->
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+  <applications>
+    <application class="PrusaSlicer" type="normal" title="PrusaSlicer-*">
+      <decor>no</decor>
+      <maximized>yes</maximized>
+    </application>
+  </applications>
+</openbox_config>
